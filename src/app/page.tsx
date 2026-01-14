@@ -40,8 +40,15 @@ export default function Dashboard() {
   useEffect(() => {
     const fetchSysInfo = async () => {
       try {
-        const res = await fetch('/api/system');
-        const data = await res.json();
+        let data;
+        // Use Electron IPC if available
+        if (typeof window !== 'undefined' && window.electronAPI) {
+          data = await window.electronAPI.getSystemInfo();
+        } else {
+          const res = await fetch('/api/system');
+          data = await res.json();
+        }
+
         if (!data.error) {
           setSysInfo(data);
 
@@ -51,7 +58,6 @@ export default function Dashboard() {
               cpu: data.cpu.load,
               ram: data.mem.percent
             };
-            // Keep last 60 points (60 seconds)
             const newHistory = [...prev, newPoint];
             if (newHistory.length > 60) newHistory.shift();
             return newHistory;
@@ -63,7 +69,7 @@ export default function Dashboard() {
     };
 
     fetchSysInfo();
-    const interval = setInterval(fetchSysInfo, 1000); // 1s polling
+    const interval = setInterval(fetchSysInfo, 1000);
     return () => clearInterval(interval);
   }, []);
 

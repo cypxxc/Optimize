@@ -65,8 +65,14 @@ export default function NetworkAnalyzer() {
 
     const fetchPing = async () => {
         try {
-            const res = await fetch('/api/ping?host=8.8.8.8');
-            const result = await res.json();
+            let result;
+            // Use Electron IPC if available
+            if (typeof window !== 'undefined' && window.electronAPI) {
+                result = await window.electronAPI.pingHost('8.8.8.8');
+            } else {
+                const res = await fetch('/api/ping?host=8.8.8.8');
+                result = await res.json();
+            }
 
             const now = Date.now();
             if (!startTimeRef.current) startTimeRef.current = now;
@@ -74,7 +80,6 @@ export default function NetworkAnalyzer() {
 
             setData(prev => {
                 const newData = [...prev, { elapsed, latency: result.latency }];
-                // Keep last 60 points
                 if (newData.length > 60) newData.shift();
                 calculateStats(newData);
                 return newData;
@@ -103,9 +108,16 @@ export default function NetworkAnalyzer() {
         setIsTracing(true);
         setTraceData([]);
         try {
-            const res = await fetch('/api/traceroute?host=8.8.8.8');
-            const result = await res.json();
-            setTraceData(result);
+            let result;
+            // Use Electron IPC if available
+            if (typeof window !== 'undefined' && window.electronAPI) {
+                result = await window.electronAPI.tracerouteHost('8.8.8.8');
+                setTraceData(result.hops || []);
+            } else {
+                const res = await fetch('/api/traceroute?host=8.8.8.8');
+                result = await res.json();
+                setTraceData(result);
+            }
         } catch (e) {
             console.error(e);
         } finally {

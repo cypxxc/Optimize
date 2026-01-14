@@ -10,6 +10,7 @@ const navItems = [
     { name: "Dashboard", href: "/", icon: LayoutDashboard },
     { name: "Network Analyzer", href: "/analyzer", icon: Activity },
     { name: "Game Optimizer", href: "/optimizer", icon: Zap },
+    { name: "Gamer Tools", href: "/tools", icon: MousePointer2 },
     { name: "Education", href: "/education", icon: BookOpen },
 ];
 
