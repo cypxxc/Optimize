@@ -1,65 +1,164 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import { useEffect, useState } from "react";
+import { Card, CardTitle, CardDescription } from "@/components/ui/Card";
+import { Activity, Wifi, Zap, Cpu, HardDrive, Monitor } from "lucide-react";
+import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+
+interface SystemInfo {
+  cpu: {
+    manufacturer: string;
+    brand: string;
+    cores: number;
+    speed: number;
+    load: number;
+  };
+  mem: {
+    total: number;
+    used: number;
+    free: number;
+    percent: number;
+  };
+  os: {
+    platform: string;
+    distro: string;
+    release: string;
+    arch: string;
+  };
+}
+
+interface HistoryPoint {
+  time: number;
+  cpu: number;
+  ram: number;
+}
+
+export default function Dashboard() {
+  const [sysInfo, setSysInfo] = useState<SystemInfo | null>(null);
+  const [history, setHistory] = useState<HistoryPoint[]>([]);
+
+  useEffect(() => {
+    const fetchSysInfo = async () => {
+      try {
+        const res = await fetch('/api/system');
+        const data = await res.json();
+        if (!data.error) {
+          setSysInfo(data);
+
+          setHistory(prev => {
+            const newPoint = {
+              time: Date.now(),
+              cpu: data.cpu.load,
+              ram: data.mem.percent
+            };
+            // Keep last 60 points (60 seconds)
+            const newHistory = [...prev, newPoint];
+            if (newHistory.length > 60) newHistory.shift();
+            return newHistory;
+          });
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    };
+
+    fetchSysInfo();
+    const interval = setInterval(fetchSysInfo, 1000); // 1s polling
+    return () => clearInterval(interval);
+  }, []);
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+    <div className="space-y-8">
+      <div>
+        <h1 className="text-3xl font-bold text-white">Dashboard</h1>
+        <p className="text-gray-400 mt-1">Real-time system and network monitoring.</p>
+      </div>
+
+      {/* System Monitor Section */}
+      <h2 className="text-xl font-bold text-white flex items-center gap-2">
+        <Activity size={20} className="text-primary" /> System Status (Live)
+      </h2>
+
+      {/* Graphs */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* CPU Graph */}
+        <Card className="bg-surface/30 min-h-[300px] flex flex-col">
+          <div className="flex justify-between items-start mb-4">
+            <div>
+              <CardTitle className="flex items-center gap-2 text-primary"><Cpu size={18} /> CPU Usage</CardTitle>
+              <CardDescription>{sysInfo?.cpu.brand || "Loading..."}</CardDescription>
+            </div>
+            <div className="text-3xl font-mono font-bold text-white">
+              {sysInfo ? `${sysInfo.cpu.load}%` : "--"}
+            </div>
+          </div>
+          <div className="flex-1 w-full relative min-h-[200px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={history}>
+                <defs>
+                  <linearGradient id="colorCpu" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#00e5ff" stopOpacity={0.3} />
+                    <stop offset="95%" stopColor="#00e5ff" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="#333" vertical={false} />
+                <XAxis dataKey="time" hide />
+                <YAxis stroke="#666" domain={[0, 100]} />
+                <Tooltip contentStyle={{ backgroundColor: '#111', borderColor: '#333' }} itemStyle={{ color: '#fff' }} labelFormatter={() => ''} />
+                <Area type="monotone" dataKey="cpu" stroke="#00e5ff" fillOpacity={1} fill="url(#colorCpu)" isAnimationActive={false} />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </Card>
+
+        {/* RAM Graph */}
+        <Card className="bg-surface/30 min-h-[300px] flex flex-col">
+          <div className="flex justify-between items-start mb-4">
+            <div>
+              <CardTitle className="flex items-center gap-2 text-secondary"><HardDrive size={18} /> Memory Usage</CardTitle>
+              <CardDescription>{sysInfo ? `${sysInfo.mem.used} GB / ${sysInfo.mem.total} GB` : "Loading..."}</CardDescription>
+            </div>
+            <div className="text-3xl font-mono font-bold text-white">
+              {sysInfo ? `${sysInfo.mem.percent}%` : "--"}
+            </div>
+          </div>
+          <div className="flex-1 w-full relative min-h-[200px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={history}>
+                <defs>
+                  <linearGradient id="colorRam" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#d2006d" stopOpacity={0.3} />
+                    <stop offset="95%" stopColor="#d2006d" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="#333" vertical={false} />
+                <XAxis dataKey="time" hide />
+                <YAxis stroke="#666" domain={[0, 100]} />
+                <Tooltip contentStyle={{ backgroundColor: '#111', borderColor: '#333' }} itemStyle={{ color: '#fff' }} labelFormatter={() => ''} />
+                <Area type="monotone" dataKey="ram" stroke="#d2006d" fillOpacity={1} fill="url(#colorRam)" isAnimationActive={false} />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </Card>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <Card className="flex flex-col justify-center items-center py-8 hover:bg-white/5 transition-colors cursor-pointer border-dashed border-2 border-white/10"
+          onClick={() => window.location.href = '/analyzer'}
+        >
+          <Activity size={48} className="text-primary mb-4" />
+          <h3 className="text-xl font-bold text-white">Network Analyzer</h3>
+          <p className="text-sm text-gray-500 mt-2">Ping, Jitter, Traceroute</p>
+        </Card>
+
+        <Card className="flex flex-col justify-center items-center py-8 hover:bg-white/5 transition-colors cursor-pointer border-dashed border-2 border-white/10"
+          onClick={() => window.location.href = '/tools'}
+        >
+          <Zap size={48} className="text-secondary mb-4" />
+          <h3 className="text-xl font-bold text-white">Gamer Tools</h3>
+          <p className="text-sm text-gray-500 mt-2">FPS Test, Aim Trainer, WiFi Analyzer</p>
+        </Card>
+      </div>
     </div>
   );
 }
