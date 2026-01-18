@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { Card, CardTitle, CardDescription } from "@/components/ui/Card";
-import { Monitor, Wifi, Crosshair, ChevronsRight, Play, ShieldAlert, CheckCircle2, Globe, Zap, Gamepad2, Cpu, Power as PowerIcon } from "lucide-react";
+import { Monitor, Wifi, Crosshair, ChevronsRight, Play, ShieldAlert, CheckCircle2, Globe, Zap, Gamepad2, Cpu, Power as PowerIcon, RotateCcw, Search, X, Star } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import clsx from "clsx";
 
@@ -169,6 +169,171 @@ const content: Record<string, { title: string, description: string, action: stri
     ],
 };
 
+// Categorized optimizations for better UI organization
+const optimizationCategories = {
+    proven: {
+        title: "⚡ PROVEN LATENCY & FPS",
+        color: "from-amber-500/20 to-red-900/20",
+        borderColor: "border-amber-500/50",
+        items: [
+            { id: "msi_mode_gpu", title: "MSI Mode GPU", description: "Enable MSI for GPU - reduces DPC latency significantly!", icon: Zap, color: "text-amber-500", warning: "ต้อง Restart - ลด interrupt latency" },
+            { id: "disable_nagle", title: "Disable Nagle's Algorithm", description: "Lower ping in online games - disables TCP packet bundling.", icon: Wifi, color: "text-amber-400", warning: "อาจเพิ่ม network overhead เล็กน้อย" },
+            { id: "csrss_priority", title: "CSRSS High Priority", description: "Boost Windows input handler priority - faster mouse/keyboard.", icon: Crosshair, color: "text-amber-500", warning: "เพิ่ม priority ของระบบ Windows - อาจกระทบระบบอื่น" },
+            { id: "disable_core_parking", title: "Disable Core Parking", description: "Keep all CPU cores active - reduces micro-stutters.", icon: Cpu, color: "text-amber-400", warning: "เพิ่มการใช้พลังงานและความร้อน" },
+            { id: "gpu_prerender_frames", title: "GPU Pre-Render = 1", description: "Reduce GPU queue to 1 frame - less input lag.", icon: Zap, color: "text-amber-500", warning: "อาจทำให้ FPS ต่ำลงในบางเกม" },
+            { id: "disable_hpet", title: "Disable HPET", description: "Can improve FPS - test in your games!", icon: Cpu, color: "text-amber-400", warning: "ต้อง Restart - ขึ้นอยู่กับฮาร์ดแวร์" },
+            { id: "dwm_latency_fix", title: "DWM Latency Fix", description: "Set DWM max frame latency to 1.", icon: Monitor, color: "text-amber-500", warning: "อาจทำให้ desktop animation ไม่ลื่น" },
+            { id: "intel_turbo_sustained", title: "Intel Turbo Aggressive", description: "Sustained Turbo Boost for Intel CPUs.", icon: Zap, color: "text-amber-400", warning: "เฉพาะ Intel CPU - เพิ่มความร้อนและพลังงาน" },
+            { id: "disable_cpu_idle", title: "Disable CPU C-States", description: "No latency spikes from CPU idle states.", icon: Cpu, color: "text-amber-500", warning: "เพิ่มการใช้พลังงานและความร้อน" },
+            { id: "mouse_data_queue", title: "Mouse/KB Queue Optimize", description: "Optimize input device data queue size.", icon: Crosshair, color: "text-amber-400", warning: "เปลี่ยนแปลงการตั้งค่า input queue" },
+            { id: "network_power_off", title: "Network Power Save OFF", description: "Disable network adapter power saving - stable ping.", icon: Wifi, color: "text-amber-500", warning: "อุปกรณ์เครือข่ายใช้พลังงานมากขึ้น" },
+        ]
+    },
+    nvidia: {
+        title: "🟢 NVIDIA GPU",
+        color: "from-green-500/20 to-green-900/20",
+        borderColor: "border-green-500/30",
+        items: [
+            { id: "nvidia_optimize", title: "NVIDIA Registry Tweaks", description: "Apply NVIDIA-specific registry optimizations.", icon: Zap, color: "text-green-500", warning: "เฉพาะ NVIDIA GPU - เปลี่ยนแปลงการตั้งค่า registry" },
+            { id: "nvidia_low_latency", title: "NVIDIA Low Latency", description: "Registry tweaks for reduced input lag.", icon: Zap, color: "text-green-400", warning: "เปลี่ยนแปลงการตั้งค่า NVIDIA" },
+            { id: "enable_hags", title: "Enable HAGS", description: "Hardware-Accelerated GPU Scheduling.", icon: Zap, color: "text-green-500", warning: "ต้อง Restart - Windows 10 version 2004+ เท่านั้น" },
+        ]
+    },
+    amd: {
+        title: "🔴 AMD GPU",
+        color: "from-red-500/20 to-red-900/20",
+        borderColor: "border-red-500/30",
+        items: [
+            { id: "amd_anti_lag", title: "AMD Anti-Lag", description: "Enable AMD Anti-Lag for reduced input latency.", icon: Zap, color: "text-red-500", warning: "เฉพาะ AMD GPU - ต้องมี Radeon Software" },
+            { id: "amd_disable_chill", title: "Disable Radeon Chill", description: "Disable Radeon Chill for maximum FPS.", icon: Zap, color: "text-red-400", warning: "เฉพาะ AMD GPU - เพิ่มการใช้พลังงาน GPU" },
+            { id: "amd_shader_cache", title: "AMD Shader Cache", description: "Optimize AMD shader cache settings.", icon: Cpu, color: "text-red-500", warning: "เฉพาะ AMD GPU - ใช้พื้นที่ฮาร์ดดิสก์มากขึ้น" },
+            { id: "amd_tessellation", title: "AMD Tessellation", description: "Set tessellation to application-controlled.", icon: Cpu, color: "text-red-400", warning: "เฉพาะ AMD GPU - ขึ้นอยู่กับเกม" },
+            { id: "amd_gpu_workload", title: "AMD GPU Workload", description: "Set GPU workload mode to Graphics.", icon: Zap, color: "text-red-500", warning: "เฉพาะ AMD GPU - ไม่เหมาะกับ compute workloads" },
+        ]
+    },
+    intel: {
+        title: "🔵 Intel GPU",
+        color: "from-blue-500/20 to-blue-900/20",
+        borderColor: "border-blue-500/30",
+        items: [
+            { id: "intel_gpu_optimize", title: "Intel GPU Tweaks", description: "Apply Intel GPU registry optimizations.", icon: Zap, color: "text-blue-500", warning: "เฉพาะ Intel GPU - เปลี่ยนแปลงการตั้งค่า registry" },
+            { id: "disable_dpi_scaling", title: "Disable DPI Scaling", description: "Set DPI to 100% for less input lag.", icon: Monitor, color: "text-blue-400", warning: "อาจทำให้ข้อความและ UI เล็กเกินไปในจอความละเอียดสูง" },
+        ]
+    },
+    cpu: {
+        title: "⚡ CPU & Memory",
+        color: "from-yellow-500/20 to-orange-900/20",
+        borderColor: "border-yellow-500/30",
+        items: [
+            { id: "ultimate_power", title: "Ultimate Performance Plan", description: "Enable hidden high performance power plan.", icon: Zap, color: "text-yellow-500", warning: "เพิ่มการใช้พลังงานสูงสุด - ไม่เหมาะกับ laptop" },
+            { id: "max_cpu_performance", title: "Max CPU Performance", description: "Set CPU minimum to 100%, no throttling.", icon: Cpu, color: "text-orange-500", warning: "เพิ่มการใช้พลังงานและความร้อน - CPU ทำงานเต็มที่ตลอดเวลา" },
+            { id: "disable_throttling", title: "Disable Power Throttling", description: "Prevent Windows from throttling processes.", icon: Cpu, color: "text-yellow-400", warning: "อาจทำให้ระบบร้อนและใช้พลังงานมากขึ้น" },
+            { id: "high_timer_resolution", title: "High Timer Resolution", description: "Force high precision timer for lower input lag.", icon: Zap, color: "text-yellow-500", warning: "ต้อง Restart - อาจเพิ่ม CPU overhead เล็กน้อย" },
+            { id: "game_priority", title: "Game Priority Mode", description: "Set system responsiveness to 0% for games.", icon: Gamepad2, color: "text-orange-400", warning: "อาจทำให้ background apps ช้าลง" },
+            { id: "game_scheduler", title: "Game Scheduler High", description: "Set MMCSS game scheduler to High priority.", icon: Cpu, color: "text-yellow-500", warning: "เพิ่ม priority ของเกม - อาจกระทบ apps อื่น" },
+            { id: "memory_priority", title: "Memory Optimization", description: "Disable paging executive for gaming.", icon: Cpu, color: "text-orange-400", warning: "ใช้ RAM มากขึ้น - อาจทำให้ระบบมี RAM น้อยลง" },
+            { id: "disable_page_combining", title: "Disable Page Combining", description: "Better memory performance.", icon: Cpu, color: "text-yellow-400", warning: "ใช้ RAM มากขึ้น" },
+            { id: "high_io_priority", title: "High I/O Priority", description: "Set I/O priority to High for games.", icon: Zap, color: "text-orange-500", warning: "อาจทำให้ background I/O operations ช้าลง" },
+            { id: "large_system_cache", title: "Optimize System Cache", description: "Configure cache for gaming workloads.", icon: Cpu, color: "text-yellow-400", warning: "ใช้ RAM มากขึ้นสำหรับ cache" },
+            { id: "split_threshold", title: "SvcHost Split Threshold", description: "Optimize service splitting for high RAM.", icon: Cpu, color: "text-orange-500", warning: "เหมาะกับระบบที่มี RAM มาก (>16GB)" },
+            { id: "clear_standby_ram", title: "Clear Standby RAM", description: "Force garbage collection to free memory.", icon: Cpu, color: "text-yellow-400", warning: "อาจทำให้ระบบช้าชั่วคราวขณะ clear memory" },
+            { id: "disable_spectre_meltdown", title: "Disable Spectre/Meltdown", description: "+5-10% CPU performance.", icon: Zap, color: "text-red-500", warning: "ลดความปลอดภัย - เสี่ยงต่อ malware attacks" },
+        ]
+    },
+    network: {
+        title: "🌐 Network",
+        color: "from-blue-500/20 to-blue-900/20",
+        borderColor: "border-blue-500/30",
+        items: [
+            { id: "tcp_optimizer", title: "TCP/IP Optimizer", description: "Optimize TCP stack for lower latency.", icon: Wifi, color: "text-blue-500", warning: "เปลี่ยนแปลงการตั้งค่า network stack - อาจต้อง reconfigure" },
+            { id: "remove_throttling", title: "Disable Network Throttling", description: "Remove network bandwidth limits.", icon: Wifi, color: "text-blue-400", warning: "อาจเพิ่ม CPU usage สำหรับ network processing" },
+            { id: "set_dns_google", title: "Set Google DNS", description: "Use Google's fast DNS servers (8.8.8.8).", icon: Globe, color: "text-blue-500", warning: "เปลี่ยน DNS ไปใช้ Google - ตรวจสอบ privacy policy" },
+            { id: "flush_dns", title: "Flush DNS Cache", description: "Clear outdated DNS entries.", icon: Globe, color: "text-blue-400", warning: "ชั่วคราว - DNS lookup อาจช้าลงเล็กน้อย" },
+            { id: "net_reset", title: "Reset Network Stack", description: "Reset Winsock and network components.", icon: Wifi, color: "text-blue-500", warning: "ต้อง Restart - อาจต้อง reconfigure network settings" },
+        ]
+    },
+    input: {
+        title: "🖱️ Input Devices & Macros",
+        color: "from-pink-500/20 to-pink-900/20",
+        borderColor: "border-pink-500/50",
+        items: [
+            { id: "razer_priority", title: "Razer Synapse Priority", description: "Set Razer Synapse to High Priority - faster macros!", icon: Crosshair, color: "text-pink-500", warning: "เฉพาะ Razer devices - ต้องมี Razer Synapse ติดตั้ง" },
+            { id: "usb_selective_suspend", title: "USB Selective Suspend OFF", description: "Stop USB power-down delays.", icon: Zap, color: "text-pink-400", warning: "เพิ่มการใช้พลังงาน - USB devices ไม่เข้าสู่โหมดประหยัดพลังงาน" },
+            { id: "usb_power_management", title: "USB Power Management OFF", description: "Prevents USB controller sleep.", icon: Cpu, color: "text-pink-500", warning: "เพิ่มการใช้พลังงาน - อุปกรณ์ USB ใช้พลังงานตลอดเวลา" },
+            { id: "macro_timer_resolution", title: "Macro Timer 0.5ms", description: "High resolution timer for precise macros.", icon: Zap, color: "text-pink-400", warning: "อาจเพิ่ม CPU overhead เล็กน้อย" },
+            { id: "hid_thread_priority", title: "HID Thread Priority", description: "Prioritize mouse/keyboard input processing.", icon: Crosshair, color: "text-pink-500", warning: "เพิ่ม priority ของ input processing - อาจกระทบระบบอื่น" },
+            { id: "usb_polling_max", title: "USB Polling Optimize", description: "Optimize USB hubs for max polling rate.", icon: Zap, color: "text-pink-400", warning: "เพิ่มการใช้พลังงาน USB - อาจต้อง revert ผ่าน Device Manager" },
+            { id: "win_input_latency", title: "Windows Input Latency", description: "Reduce system input latency.", icon: Crosshair, color: "text-pink-500", warning: "เปลี่ยนแปลงการตั้งค่า Windows UI - อาจทำให้ UI ตอบสนองเร็วเกินไป" },
+        ]
+    },
+    windows: {
+        title: "🪟 Windows System",
+        color: "from-purple-500/20 to-purple-900/20",
+        borderColor: "border-purple-500/30",
+        items: [
+            { id: "disable_gamebar", title: "Disable Game Bar & DVR", description: "Remove Xbox overlay causing input lag.", icon: Gamepad2, color: "text-purple-500", warning: "ปิดการใช้งาน Win+G และ screen recording ของ Windows" },
+            { id: "gpu_priority", title: "Boost GPU Priority", description: "Give games absolute GPU priority.", icon: Zap, color: "text-purple-400", warning: "เกมได้ GPU priority สูงสุด - อาจทำให้ apps อื่นใช้ GPU ไม่ได้เต็มที่" },
+            { id: "disable_vbs", title: "Disable VBS/Core Isolation", description: "Disable security feature for +5-15% FPS.", icon: ShieldAlert, color: "text-purple-500", warning: "ลดความปลอดภัย - เสี่ยงต่อ malware - ต้อง Restart" },
+            { id: "disable_fullscreen_opt", title: "Disable Fullscreen Opt", description: "Globally disable fullscreen optimizations.", icon: Monitor, color: "text-purple-400", warning: "อาจทำให้ alt-tab ในเกมช้าลง" },
+            { id: "disable_visual_effects", title: "Disable Visual Effects", description: "Set Windows to Performance mode.", icon: Monitor, color: "text-purple-500", warning: "Windows จะดูไม่สวย - ปิด animation และ transparency" },
+            { id: "disable_mouse_accel", title: "Disable Mouse Accel", description: "Raw mouse input for FPS games.", icon: Crosshair, color: "text-purple-400", warning: "อาจต้อง log out/in หรือ restart เพื่อให้มีผล" },
+            { id: "enable_game_mode", title: "Enable Game Mode", description: "Windows Game Mode for priority.", icon: Gamepad2, color: "text-purple-500", warning: "อาจทำให้ background apps ช้าลง" },
+            { id: "disable_startup_delay", title: "Disable Startup Delay", description: "Remove 10-second startup delay.", icon: PowerIcon, color: "text-purple-400", warning: "apps อาจ start พร้อมกัน - อาจทำให้ boot ช้าลง" },
+        ]
+    },
+    gamefps: {
+        title: "🎮 Game FPS & Point Blank",
+        color: "from-lime-500/20 to-lime-900/20",
+        borderColor: "border-lime-500/50",
+        items: [
+            { id: "disable_vsync_global", title: "Disable VSync Global", description: "Uncap FPS globally for all games.", icon: Zap, color: "text-lime-500", warning: "อาจเกิด screen tearing - เกมบางเกมอาจมี FPS ไม่สม่ำเสมอ" },
+            { id: "gpu_frame_queue", title: "GPU Frame Queue", description: "Optimize GPU frame queue - smoother gameplay.", icon: Cpu, color: "text-lime-400", warning: "ปิดการตรวจจับ GPU timeout - อาจทำให้ crash ไม่แสดง error" },
+            { id: "windows_game_boost", title: "Windows Game Boost", description: "Allocate more resources to games.", icon: Gamepad2, color: "text-lime-500", warning: "เกมได้ resources มากขึ้น - อาจทำให้ background apps ช้าลง" },
+            { id: "force_fullscreen_exclusive", title: "Force Fullscreen Exclusive", description: "Fullscreen exclusive - better input response.", icon: Monitor, color: "text-lime-400", warning: "alt-tab อาจช้าลง - บางเกมอาจไม่รองรับ" },
+            { id: "dx9_optimize", title: "DirectX 9 Optimize", description: "Optimize DX9 for older games like PB.", icon: Zap, color: "text-lime-500", warning: "เฉพาะเกม DX9 เท่านั้น - เกมใหม่อาจไม่ได้รับผล" },
+            { id: "pointblank_optimize", title: "Point Blank Optimize", description: "PB: High Priority + FSO Disabled!", icon: Crosshair, color: "text-lime-400", warning: "เฉพาะ Point Blank - ต้องมีเกมติดตั้งที่ path ที่ระบุ" },
+            { id: "game_input_boost", title: "Game Input Boost", description: "Reduce input processing delay.", icon: Zap, color: "text-lime-500", warning: "ลด system responsiveness - อาจทำให้ background processing ช้าลง" },
+        ]
+    },
+    services: {
+        title: "🔧 Services & Background",
+        color: "from-gray-500/20 to-gray-900/20",
+        borderColor: "border-gray-500/30",
+        items: [
+            { id: "disable_background_apps", title: "Disable Background Apps", description: "Stop Windows background apps.", icon: PowerIcon, color: "text-gray-400", warning: "apps ทำงานใน background ไม่ได้ - อาจกระทบการ sync และ notifications" },
+            { id: "disable_notifications", title: "Disable Notifications", description: "Turn off all notifications.", icon: ShieldAlert, color: "text-gray-500", warning: "ไม่ได้รับ notifications จาก apps และ Windows" },
+            { id: "disable_cortana", title: "Disable Cortana", description: "Reduce CPU/RAM from Cortana.", icon: PowerIcon, color: "text-gray-400", warning: "ปิดการใช้งาน Cortana - voice search ไม่ทำงาน" },
+            { id: "disable_xbox_services", title: "Disable Xbox Services", description: "Stop Xbox background services.", icon: Gamepad2, color: "text-gray-500", warning: "Xbox Game Bar และ features อื่นๆ อาจไม่ทำงาน" },
+            { id: "disable_telemetry", title: "Disable Telemetry", description: "Stop Windows diagnostic data.", icon: ShieldAlert, color: "text-gray-400", warning: "Windows จะไม่ส่งข้อมูล diagnostic - อาจกระทบการ update" },
+            { id: "optimize_services", title: "Disable Unused Services", description: "Stop Search, Print Spooler, Fax.", icon: Cpu, color: "text-gray-500", warning: "ปิด Search และ Print Spooler - ไม่สามารถค้นหาไฟล์และพิมพ์ได้" },
+            { id: "disable_indexing", title: "Disable Search Indexing", description: "Stop Windows Search service.", icon: Cpu, color: "text-gray-400", warning: "Windows Search จะไม่ index ไฟล์ - การค้นหาจะช้าลง" },
+            { id: "disable_error_reporting", title: "Disable Error Reporting", description: "Stop Windows Error Reporting.", icon: PowerIcon, color: "text-gray-500", warning: "Windows จะไม่ส่ง error reports - อาจกระทบการแก้ไข bug" },
+            { id: "disable_remote_assistance", title: "Disable Remote Assistance", description: "Turn off Remote Assistance.", icon: ShieldAlert, color: "text-gray-400", warning: "ไม่สามารถให้คนอื่นช่วย remote เข้ามาได้" },
+            { id: "disable_scheduled_tasks", title: "Disable Telemetry Tasks", description: "Disable telemetry scheduled tasks.", icon: Cpu, color: "text-gray-500", warning: "ปิด scheduled tasks ของ Microsoft - อาจกระทบการ maintenance" },
+            { id: "disable_windows_tips", title: "Disable Windows Tips", description: "Turn off tips and suggestions.", icon: PowerIcon, color: "text-gray-400", warning: "ไม่ได้รับ tips และ suggestions จาก Windows" },
+            { id: "enable_focus_assist", title: "Enable Focus Assist", description: "Block notifications during gaming.", icon: ShieldAlert, color: "text-gray-500", warning: "notifications จะถูกบล็อค - อาจพลาดข้อความสำคัญ" },
+        ]
+    },
+    maintenance: {
+        title: "🧹 Maintenance",
+        color: "from-cyan-500/20 to-cyan-900/20",
+        borderColor: "border-cyan-500/30",
+        items: [
+            { id: "clean_temp", title: "Wipe Temp Files", description: "Delete temporary files.", icon: Play, color: "text-cyan-500", warning: "ลบไฟล์ชั่วคราวทั้งหมด - apps ที่ใช้ temp files อาจช้าลงชั่วคราว" },
+            { id: "disk_cleanup", title: "Disk Cleanup", description: "Run Windows Disk Cleanup.", icon: Play, color: "text-cyan-400", warning: "อาจใช้เวลานาน - ตรวจสอบไฟล์ที่จะลบก่อน" },
+            { id: "optimize_ssd", title: "SSD TRIM Optimize", description: "Run TRIM for SSD performance.", icon: Cpu, color: "text-cyan-500", warning: "เฉพาะ SSD เท่านั้น - ไม่เหมาะกับ HDD" },
+            { id: "defrag_hdd", title: "Defragment HDD", description: "Defrag HDD (skip for SSD).", icon: Cpu, color: "text-cyan-400", warning: "เฉพาะ HDD เท่านั้น! อย่าใช้กับ SSD - ใช้เวลานานหลายนาที" },
+            { id: "disable_hibernation", title: "Disable Hibernation", description: "Free SSD space, reduce I/O.", icon: PowerIcon, color: "text-cyan-500", warning: "ไม่สามารถใช้ hibernation ได้ - ต้องใช้ sleep หรือ shutdown แทน" },
+            { id: "optimize_prefetch", title: "Disable Prefetch", description: "Optimize for SSD.", icon: Cpu, color: "text-cyan-400", warning: "เหมาะกับ SSD - อาจทำให้ boot ช้าลงเล็กน้อยใน HDD" },
+            { id: "disable_fast_startup", title: "Disable Fast Startup", description: "Fix driver issues.", icon: PowerIcon, color: "text-cyan-500", warning: "boot จะช้าลง แต่แก้ปัญหา driver issues ได้" },
+            { id: "pause_windows_update", title: "Pause Windows Updates", description: "Pause updates during gaming.", icon: ShieldAlert, color: "text-cyan-400", warning: "หยุดการอัปเดต Windows - เสี่ยงต่อความปลอดภัย ควรเปิดคืนหลังเล่นเกม" },
+            { id: "disable_defender_realtime", title: "Disable Defender Realtime", description: "Temporarily disable Defender.", icon: ShieldAlert, color: "text-cyan-500", warning: "ลดความปลอดภัยอย่างมาก - ต้องเปิดคืนหลังเล่นเกมเสมอ!" },
+            { id: "disable_bluetooth", title: "Disable Bluetooth", description: "Turn off Bluetooth.", icon: Wifi, color: "text-cyan-400", warning: "อุปกรณ์ Bluetooth ทั้งหมดจะไม่ทำงาน" },
+        ]
+    }
+};
+
+// Legacy automations array for backward compatibility
 const automations = [
     {
         id: "disable_gamebar",
@@ -194,37 +359,119 @@ const automations = [
     },
     {
         id: "disable_hibernation",
-        title: "Disable Hibernation (Remove Latency)",
+        title: "Disable Hibernation",
         description: "Disables deep sleep services and deletes hiberfil.sys, reducing background disk I/O and freeing up SSD space.",
         icon: PowerIcon,
         color: "text-gray-400",
     },
     {
         id: "ultimate_power",
-        title: "Enable Ultimate Performance Plan",
+        title: "Ultimate Performance Plan",
         description: "Creates and enables the hidden High Performance power plan for maximum CPU frequency.",
         icon: Play,
         color: "text-primary",
     },
     {
+        id: "enable_hags",
+        title: "Enable HAGS",
+        description: "Hardware-Accelerated GPU Scheduling - Lets GPU manage its own memory, reducing CPU overhead.",
+        icon: Zap,
+        color: "text-green-500",
+        warning: "Requires system restart."
+    },
+    {
+        id: "disable_vbs",
+        title: "Disable VBS/Core Isolation",
+        description: "Disables Virtualization-Based Security which can cause 5-15% FPS loss in games.",
+        icon: ShieldAlert,
+        color: "text-red-400",
+        warning: "Reduces security, requires restart."
+    },
+    {
+        id: "disable_mouse_accel",
+        title: "Disable Mouse Acceleration",
+        description: "Removes 'Enhance Pointer Precision' for consistent mouse movement in FPS games.",
+        icon: Crosshair,
+        color: "text-cyan-400",
+    },
+    {
+        id: "disable_visual_effects",
+        title: "Disable Visual Effects",
+        description: "Sets Windows to Performance mode, disabling animations and transparency effects.",
+        icon: Monitor,
+        color: "text-purple-400",
+    },
+    {
+        id: "optimize_prefetch",
+        title: "Disable Prefetch/Superfetch",
+        description: "Optimizes for SSD by disabling prefetch services that are designed for HDDs.",
+        icon: Cpu,
+        color: "text-blue-400",
+    },
+    {
+        id: "high_timer_resolution",
+        title: "High Timer Resolution",
+        description: "Forces Windows to use high precision timer for lower input latency.",
+        icon: Zap,
+        color: "text-yellow-400",
+        warning: "Requires system restart."
+    },
+    {
+        id: "disable_startup_delay",
+        title: "Disable Startup Delay",
+        description: "Removes the 10-second startup delay Windows applies to apps.",
+        icon: Play,
+        color: "text-green-400",
+    },
+    {
+        id: "disable_fullscreen_opt",
+        title: "Disable Fullscreen Optimizations",
+        description: "Globally disables Windows fullscreen optimizations that can cause input lag.",
+        icon: Monitor,
+        color: "text-orange-400",
+    },
+    {
+        id: "pause_windows_update",
+        title: "Pause Windows Updates",
+        description: "Pauses Windows Updates to prevent interruptions during gaming sessions.",
+        icon: ShieldAlert,
+        color: "text-yellow-500",
+        warning: "Remember to enable updates for security."
+    },
+    {
+        id: "disable_cortana",
+        title: "Disable Cortana",
+        description: "Disables Cortana to reduce background CPU and memory usage.",
+        icon: PowerIcon,
+        color: "text-gray-500",
+    },
+    {
+        id: "optimize_services",
+        title: "Disable Unused Services",
+        description: "Stops Windows Search, Print Spooler, and Fax services to free resources.",
+        icon: Cpu,
+        color: "text-red-400",
+        warning: "Disables search & printing."
+    },
+    {
         id: "flush_dns",
         title: "Flush DNS Cache",
         description: "Clears outdated DNS entries which can resolve some 'cannot connect' issues.",
-        icon: Play,
+        icon: Globe,
         color: "text-blue-400",
     },
     {
         id: "net_reset",
-        title: "Reset Network Stack (Winsock)",
+        title: "Reset Network Stack",
         description: "Resets internal Windows networking components. Fixes rare ping spikes.",
-        icon: Play,
+        icon: Wifi,
         color: "text-purple-400",
         warning: "Requires Restart after running."
     },
     {
         id: "set_dns_google",
-        title: "Set Google DNS (8.8.8.8)",
-        description: "Automatically sets your Wi-Fi and Ethernet DNS to Google's fast servers.",
+        title: "Set Google DNS",
+        description: "Automatically sets your Wi-Fi and Ethernet DNS to Google's fast servers (8.8.8.8).",
         icon: Globe,
         color: "text-blue-500",
     },
@@ -232,13 +479,6 @@ const automations = [
         id: "remove_throttling",
         title: "Disable Network Throttling",
         description: "Prevents Windows from limiting network processing power when you have multimedia apps open.",
-        icon: Zap,
-        color: "text-yellow-500",
-    },
-    {
-        id: "ip_renew",
-        title: "Reset IP Address",
-        description: "Releases and renews your local IP address. Useful if the router is being sluggish.",
         icon: Wifi,
         color: "text-cyan-500",
     },
@@ -248,6 +488,165 @@ const automations = [
         description: "Deletes files in %TEMP% directory to free up space and potentially improve disk IO.",
         icon: Play,
         color: "text-green-400",
+    },
+    // NEW BATCH
+    {
+        id: "nvidia_optimize",
+        title: "NVIDIA Optimizations",
+        description: "Apply registry tweaks to optimize NVIDIA GPU performance.",
+        icon: Zap,
+        color: "text-green-500",
+    },
+    {
+        id: "enable_game_mode",
+        title: "Enable Game Mode",
+        description: "Enable Windows Game Mode to prioritize game processes.",
+        icon: Gamepad2,
+        color: "text-blue-500",
+    },
+    {
+        id: "optimize_ssd",
+        title: "SSD TRIM Optimize",
+        description: "Run TRIM command to optimize SSD performance.",
+        icon: Cpu,
+        color: "text-purple-500",
+    },
+    {
+        id: "tcp_optimizer",
+        title: "TCP/IP Optimizer",
+        description: "Optimize TCP/IP stack for lower latency gaming connections.",
+        icon: Wifi,
+        color: "text-blue-400",
+    },
+    {
+        id: "disable_background_apps",
+        title: "Disable Background Apps",
+        description: "Stop Windows background apps from consuming CPU and RAM.",
+        icon: PowerIcon,
+        color: "text-orange-400",
+    },
+    {
+        id: "disable_notifications",
+        title: "Disable Notifications",
+        description: "Turn off all notifications to prevent interruptions during gaming.",
+        icon: ShieldAlert,
+        color: "text-yellow-400",
+    },
+    {
+        id: "disable_bluetooth",
+        title: "Disable Bluetooth",
+        description: "Turn off Bluetooth to save power and reduce interference.",
+        icon: Wifi,
+        color: "text-gray-400",
+    },
+    {
+        id: "disable_xbox_services",
+        title: "Disable Xbox Services",
+        description: "Stop Xbox background services to free up resources.",
+        icon: Gamepad2,
+        color: "text-green-400",
+    },
+    {
+        id: "disable_telemetry",
+        title: "Disable Telemetry",
+        description: "Stop Windows from collecting and sending diagnostic data.",
+        icon: ShieldAlert,
+        color: "text-red-400",
+    },
+    {
+        id: "clear_standby_ram",
+        title: "Clear Standby RAM",
+        description: "Force garbage collection to free up cached memory.",
+        icon: Cpu,
+        color: "text-cyan-400",
+    },
+    {
+        id: "max_cpu_performance",
+        title: "Max CPU Performance",
+        description: "Set CPU minimum performance to 100% - no throttling at all.",
+        icon: Zap,
+        color: "text-red-500",
+        warning: "May increase power consumption."
+    },
+    // BATCH 3 - MORE OPTIMIZATIONS
+    {
+        id: "nvidia_low_latency",
+        title: "NVIDIA Low Latency",
+        description: "Apply NVIDIA-specific registry tweaks for reduced input lag.",
+        icon: Zap,
+        color: "text-green-500",
+    },
+    {
+        id: "disable_indexing",
+        title: "Disable Search Indexing",
+        description: "Stop Windows Search service to reduce background disk I/O.",
+        icon: Cpu,
+        color: "text-blue-400",
+    },
+    {
+        id: "disable_defender_realtime",
+        title: "Disable Defender Realtime",
+        description: "Temporarily disable Windows Defender real-time scanning.",
+        icon: ShieldAlert,
+        color: "text-red-500",
+        warning: "Re-enable after gaming for security!"
+    },
+    {
+        id: "disable_fast_startup",
+        title: "Disable Fast Startup",
+        description: "Fixes driver issues some users experience with Fast Startup.",
+        icon: PowerIcon,
+        color: "text-yellow-400",
+    },
+    {
+        id: "large_system_cache",
+        title: "Optimize System Cache",
+        description: "Configure Large System Cache for gaming workloads.",
+        icon: Cpu,
+        color: "text-purple-400",
+    },
+    {
+        id: "split_threshold",
+        title: "SvcHost Split Threshold",
+        description: "Optimize Windows service splitting for systems with high RAM.",
+        icon: Cpu,
+        color: "text-blue-500",
+    },
+    {
+        id: "game_priority",
+        title: "Game Priority Mode",
+        description: "Set system responsiveness to 0% - all CPU for foreground apps.",
+        icon: Gamepad2,
+        color: "text-green-500",
+    },
+    {
+        id: "disk_cleanup",
+        title: "Disk Cleanup",
+        description: "Run Windows Disk Cleanup to free space.",
+        icon: Play,
+        color: "text-cyan-400",
+    },
+    {
+        id: "defrag_hdd",
+        title: "Defragment HDD",
+        description: "Defragment hard drive (for HDD only, skip for SSD).",
+        icon: Cpu,
+        color: "text-orange-400",
+        warning: "HDD only! Takes several minutes."
+    },
+    {
+        id: "disable_remote_assistance",
+        title: "Disable Remote Assistance",
+        description: "Turn off Remote Assistance feature.",
+        icon: ShieldAlert,
+        color: "text-gray-400",
+    },
+    {
+        id: "disable_error_reporting",
+        title: "Disable Error Reporting",
+        description: "Stop Windows Error Reporting service.",
+        icon: PowerIcon,
+        color: "text-red-400",
     }
 ];
 
@@ -257,20 +656,67 @@ export default function Optimizer() {
     const [status, setStatus] = useState<{ id: string, msg: string, error?: boolean, hint?: string, output?: string } | null>(null);
     const [isElectron, setIsElectron] = useState(false);
     const [appliedIds, setAppliedIds] = useState<string[]>([]);
+    const [loadingState, setLoadingState] = useState(true);
+    const [searchQuery, setSearchQuery] = useState("");
+    const [favorites, setFavorites] = useState<string[]>([]);
 
     useEffect(() => {
-        // Load applied optimizations from localStorage
-        const saved = localStorage.getItem('appliedOptimizations');
-        if (saved) {
-            setAppliedIds(JSON.parse(saved));
-        }
+        const loadState = async () => {
+            // Check if running in Electron
+            if (typeof window !== 'undefined' && window.electronAPI) {
+                setIsElectron(true);
+                try {
+                    // Load applied state from Electron backend (persisted to file)
+                    const state = await window.electronAPI.getAppliedOptimizations();
+                    if (state && state.appliedIds) {
+                        setAppliedIds(state.appliedIds);
+                    }
+                } catch (e) {
+                    console.error('Failed to load applied state:', e);
+                    // Fallback to localStorage
+                    const saved = localStorage.getItem('appliedOptimizations');
+                    if (saved) {
+                        setAppliedIds(JSON.parse(saved));
+                    }
+                }
+            } else {
+                // Web mode - use localStorage
+                const saved = localStorage.getItem('appliedOptimizations');
+                if (saved) {
+                    setAppliedIds(JSON.parse(saved));
+                }
+            }
+            setLoadingState(false);
+        };
 
-        if (typeof window !== 'undefined' && window.electronAPI) {
-            setIsElectron(true);
+        loadState();
+        
+        // Load favorites
+        const savedFavorites = localStorage.getItem('favoriteOptimizations');
+        if (savedFavorites) {
+            setFavorites(JSON.parse(savedFavorites));
         }
     }, []);
 
-    const saveAppliedState = (id: string, isRevert: boolean) => {
+    const toggleFavorite = (id: string) => {
+        const newFavorites = favorites.includes(id)
+            ? favorites.filter(f => f !== id)
+            : [...favorites, id];
+        setFavorites(newFavorites);
+        localStorage.setItem('favoriteOptimizations', JSON.stringify(newFavorites));
+    };
+
+    const filterOptimizations = (items: any[]) => {
+        if (!searchQuery.trim()) return items;
+        const query = searchQuery.toLowerCase();
+        return items.filter(item => 
+            item.title?.toLowerCase().includes(query) ||
+            item.description?.toLowerCase().includes(query) ||
+            item.id?.toLowerCase().includes(query)
+        );
+    };
+
+    const updateAppliedState = (id: string, isRevert: boolean) => {
         let newIds;
         if (isRevert) {
             newIds = appliedIds.filter(aid => aid !== id);
@@ -280,6 +726,7 @@ export default function Optimizer() {
         }
         if (newIds) {
             setAppliedIds(newIds);
+            // Also save to localStorage as backup
             localStorage.setItem('appliedOptimizations', JSON.stringify(newIds));
         }
     };
@@ -292,7 +739,7 @@ export default function Optimizer() {
                 const result = await window.electronAPI.runOptimization(id, isRevert);
                 if (result.success) {
                     setStatus({ id, msg: result.message || 'Success!', output: result.output });
-                    saveAppliedState(id, isRevert);
+                    updateAppliedState(id, isRevert);
                 } else {
                     setStatus({ id, msg: result.error || 'Failed', error: true, hint: result.hint, output: result.output });
                 }
@@ -321,12 +768,141 @@ export default function Optimizer() {
         }
     };
 
+    const revertAllOptimizations = async () => {
+        if (appliedIds.length === 0) {
+            setStatus({ id: 'revert_all', msg: 'No optimizations to revert.', error: false });
+            return;
+        }
+
+        if (!confirm(`Are you sure you want to revert all ${appliedIds.length} applied optimizations?`)) {
+            return;
+        }
+
+        setRunning('revert_all');
+        setStatus(null);
+
+        const idsToRevert = [...appliedIds];
+        let successCount = 0;
+        let failCount = 0;
+        const errors: string[] = [];
+
+        try {
+            for (const id of idsToRevert) {
+                try {
+                    if (typeof window !== 'undefined' && window.electronAPI) {
+                        const result = await window.electronAPI.runOptimization(id, true);
+                        if (result.success) {
+                            successCount++;
+                            updateAppliedState(id, true);
+                        } else {
+                            failCount++;
+                            errors.push(`${id}: ${result.error || 'Failed'}`);
+                        }
+                    } else {
+                        setStatus({ id: 'revert_all', msg: "Revert all not available in web mode", error: true });
+                        setRunning(null);
+                        return;
+                    }
+                } catch (e) {
+                    failCount++;
+                    errors.push(`${id}: Connection failed`);
+                }
+            }
+
+            const summaryMsg = `Reverted ${successCount} optimization(s)${failCount > 0 ? `. ${failCount} failed.` : '.'}`;
+            setStatus({
+                id: 'revert_all',
+                msg: summaryMsg,
+                error: failCount > 0,
+                output: errors.length > 0 ? errors.join('\n') : undefined
+            });
+
+            // Clear appliedIds if all succeeded
+            if (failCount === 0) {
+                setAppliedIds([]);
+                localStorage.setItem('appliedOptimizations', JSON.stringify([]));
+            }
+        } catch (e) {
+            setStatus({ id: 'revert_all', msg: "Failed to revert optimizations", error: true });
+        } finally {
+            setRunning(null);
+        }
+    };
+
 
     return (
         <div className="space-y-8">
-            <div>
-                <h1 className="text-3xl font-bold text-white">Game Optimizer</h1>
-                <p className="text-gray-400 mt-1">Engineering-based recommendations and one-click automations.</p>
+            <div className="flex justify-between items-start">
+                <div>
+                    <h1 className="text-3xl font-bold text-white">Game Optimizer</h1>
+                    <p className="text-gray-400 mt-1">Engineering-based recommendations and one-click automations.</p>
+                </div>
+                {appliedIds.length > 0 && (
+                    <button
+                        onClick={revertAllOptimizations}
+                        disabled={running !== null}
+                        className={clsx(
+                            "flex items-center gap-2 px-4 py-2 rounded-lg font-bold text-sm transition-all",
+                            running === 'revert_all'
+                                ? "bg-gray-700 text-gray-400 cursor-wait"
+                                : "bg-red-500/20 text-red-400 border border-red-500/40 hover:bg-red-500/30 hover:shadow-[0_0_15px_rgba(239,68,68,0.3)]"
+                        )}
+                        title={`Revert all ${appliedIds.length} applied optimizations`}
+                    >
+                        <RotateCcw size={18} />
+                        Revert All ({appliedIds.length})
+                    </button>
+                )}
+            </div>
+            {status?.id === 'revert_all' && (
+                <motion.div
+                    initial={{ opacity: 0, scale: 0.8 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    className={clsx(
+                        "flex items-center gap-2 p-4 rounded-lg border",
+                        status.error ? "bg-red-500/10 border-red-500/30 text-red-400" : "bg-green-500/10 border-green-500/30 text-green-400"
+                    )}
+                >
+                    {status.error ? <ShieldAlert size={20} /> : <CheckCircle2 size={20} />}
+                    <div className="flex-1">
+                        <div className="font-bold">{status.msg}</div>
+                        {status.output && (
+                            <details className="mt-2 cursor-pointer">
+                                <summary className="text-xs hover:text-white transition-colors">View Details</summary>
+                                <div className="mt-2 p-3 bg-black/80 rounded border border-white/10 font-mono whitespace-pre-wrap max-h-48 overflow-y-auto custom-scrollbar text-xs">
+                                    {status.output}
+                                </div>
+                            </details>
+                        )}
+                    </div>
+                </motion.div>
+            )}
+
+            {/* Search Bar */}
+            <div className="relative">
+                <div className="relative flex items-center gap-2">
+                    <Search className="absolute left-4 text-gray-400" size={20} />
+                    <input
+                        type="text"
+                        placeholder="Search optimizations..."
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        className="w-full pl-12 pr-10 py-3 bg-surface border border-white/10 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-primary transition-colors"
+                    />
+                    {searchQuery && (
+                        <button
+                            onClick={() => setSearchQuery("")}
+                            className="absolute right-3 text-gray-400 hover:text-white transition-colors"
+                        >
+                            <X size={18} />
+                        </button>
+                    )}
+                </div>
+                {searchQuery && (
+                    <p className="text-xs text-gray-400 mt-2">
+                        Searching in "{activeTab}" tab...
+                    </p>
+                )}
             </div>
 
             <div className="flex gap-4 border-b border-white/10 pb-1 overflow-x-auto no-scrollbar">
@@ -397,6 +973,23 @@ export default function Optimizer() {
                                                 </span>
                                             </div>
                                             <p className="text-sm text-gray-400 mb-4 bg-black/20 p-3 rounded border border-white/5">{item.description}</p>
+                                            {item.action === 'esports_mode' && (
+                                                <div className="mb-2 p-3 rounded bg-red-500/10 border border-red-500/30">
+                                                    <div className="text-xs font-bold text-red-400 flex items-center gap-2 mb-1">
+                                                        <ShieldAlert size={14} />
+                                                        ⚠️ ความเสี่ยงและข้อควรระวัง:
+                                                    </div>
+                                                    <ul className="text-xs text-orange-300/90 list-disc list-inside space-y-1 ml-4">
+                                                        <li>ต้อง Restart ระบบหลังใช้งาน</li>
+                                                        <li>เพิ่มการใช้พลังงานและความร้อนสูง - ไม่เหมาะกับ laptop</li>
+                                                        <li>ปิด RAM compression - ใช้ RAM มากขึ้น</li>
+                                                        <li>ปิด network throttling - อาจเพิ่ม CPU usage</li>
+                                                        <li>ปิด USB power saving - USB devices ใช้พลังงานมากขึ้น</li>
+                                                        <li>ปิด telemetry services - อาจกระทบการ update</li>
+                                                        <li>เหมาะสำหรับ PC gaming เท่านั้น - ไม่แนะนำสำหรับใช้งานทั่วไป</li>
+                                                    </ul>
+                                                </div>
+                                            )}
                                         </div>
 
                                         <div className="mt-4 flex flex-col gap-3">
@@ -482,99 +1075,79 @@ export default function Optimizer() {
                                 </div>
                             </div>
 
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                {automations.map((item) => (
-                                    <Card key={item.id} className="p-6 flex flex-col justify-between">
-                                        <div>
-                                            <div className="flex justify-between items-start mb-2">
-                                                <h3 className="text-lg font-bold text-white">{item.title}</h3>
-                                                <item.icon className={item.color} />
-                                            </div>
-                                            <p className="text-sm text-gray-400 mb-4">{item.description}</p>
-                                            {item.warning && (
-                                                <div className="flex items-center gap-2 text-xs text-orange-400 bg-orange-400/10 p-2 rounded border border-orange-400/20 mb-4">
-                                                    <ShieldAlert size={14} /> {item.warning}
+                            {/* Categorized Optimizations */}
+                            {Object.entries(optimizationCategories).map(([key, category]) => (
+                                <div key={key} className={clsx(
+                                    "rounded-xl border p-4 mb-6 bg-gradient-to-br",
+                                    category.color,
+                                    category.borderColor
+                                )}>
+                                    <h3 className="text-lg font-bold text-white mb-4">{category.title}</h3>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                                        {filterOptimizations(category.items).map((item) => (
+                                            <div key={item.id} className="bg-black/30 rounded-lg p-3 border border-white/10 hover:border-white/20 transition-all">
+                                                <div className="flex justify-between items-start mb-2">
+                                                    <h4 className="text-sm font-bold text-white">{item.title}</h4>
+                                                    <div className="flex items-center gap-1">
+                                                        <button
+                                                            onClick={() => toggleFavorite(item.id)}
+                                                            className={clsx(
+                                                                "p-1 rounded transition-colors",
+                                                                favorites.includes(item.id)
+                                                                    ? "text-yellow-400 hover:text-yellow-300"
+                                                                    : "text-gray-500 hover:text-yellow-400"
+                                                            )}
+                                                            title={favorites.includes(item.id) ? "Remove from favorites" : "Add to favorites"}
+                                                        >
+                                                            <Star size={14} fill={favorites.includes(item.id) ? "currentColor" : "none"} />
+                                                        </button>
+                                                        <item.icon className={clsx(item.color, "shrink-0")} size={16} />
+                                                    </div>
                                                 </div>
-                                            )}
-                                        </div>
-
-                                        <div className="mt-4 flex flex-col gap-3">
-                                            <div className="flex items-center justify-between gap-2">
-                                                <button
-                                                    onClick={() => applyOptimization(item.id, false)}
-                                                    disabled={running !== null}
-                                                    className={clsx(
-                                                        "px-4 py-2 rounded font-bold text-sm transition-all flex-1",
-                                                        appliedIds.includes(item.id)
-                                                            ? "bg-green-500/20 text-green-400 border border-green-500/30 hover:bg-green-500/30"
-                                                            : (running === item.id ? "bg-gray-700 text-gray-400 cursor-wait" : "bg-primary/20 text-primary border border-primary/30 hover:bg-primary/30")
-                                                    )}
-                                                >
-                                                    {running === item.id ? "Running..." : (appliedIds.includes(item.id) ? "ACTIVE ✓" : "Optimize")}
-                                                </button>
-
-                                                {appliedIds.includes(item.id) && (
+                                                <p className="text-xs text-gray-400 mb-2">{item.description}</p>
+                                                {(item as any).warning && (
+                                                    <div className="text-[10px] text-orange-400 mb-2">⚠️ {(item as any).warning}</div>
+                                                )}
+                                                <div className="flex gap-2">
                                                     <button
-                                                        onClick={() => applyOptimization(item.id, true)}
+                                                        onClick={() => applyOptimization(item.id, false)}
                                                         disabled={running !== null}
-                                                        className="px-3 py-2 rounded font-bold text-sm transition-all bg-red-500/20 text-red-400 border border-red-500/30 hover:bg-red-500/30"
-                                                        title="Restore default settings"
+                                                        className={clsx(
+                                                            "px-2 py-1 rounded text-xs font-bold transition-all flex-1",
+                                                            appliedIds.includes(item.id)
+                                                                ? "bg-green-500/30 text-green-400 border border-green-500/40"
+                                                                : running === item.id
+                                                                    ? "bg-gray-700 text-gray-400 cursor-wait"
+                                                                    : "bg-white/10 text-white border border-white/20 hover:bg-white/20"
+                                                        )}
                                                     >
-                                                        Restore
+                                                        {running === item.id ? "..." : appliedIds.includes(item.id) ? "✓ Active" : "Apply"}
                                                     </button>
+                                                    {appliedIds.includes(item.id) && (
+                                                        <button
+                                                            onClick={() => applyOptimization(item.id, true)}
+                                                            disabled={running !== null}
+                                                            className="px-2 py-1 rounded text-xs font-bold bg-red-500/20 text-red-400 border border-red-500/30 hover:bg-red-500/30"
+                                                        >
+                                                            Revert
+                                                        </button>
+                                                    )}
+                                                </div>
+                                                {status?.id === item.id && status && (
+                                                    <div className={clsx(
+                                                        "mt-2 text-[10px] p-1 rounded",
+                                                        status.error ? "text-red-400 bg-red-500/10" : "text-green-400 bg-green-500/10"
+                                                    )}>
+                                                        {status.msg}
+                                                    </div>
                                                 )}
                                             </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            ))}
 
-                                            {status?.id === item.id && (
-                                                <motion.div
-                                                    initial={{ opacity: 0, scale: 0.8 }}
-                                                    animate={{ opacity: 1, scale: 1 }}
-                                                    className={clsx("flex items-center gap-1 text-xs font-bold", status.error ? "text-red-400" : "text-green-400")}
-                                                >
-                                                    {status.error ? <ShieldAlert size={14} /> : <CheckCircle2 size={14} />}
-                                                    {status.error ? "Failed" : "Success"}
-                                                </motion.div>
-                                            )}
-                                        </div>
 
-                                        {status?.id === item.id && status.error && (
-                                            <motion.div
-                                                initial={{ opacity: 0, height: 0 }}
-                                                animate={{ opacity: 1, height: "auto" }}
-                                                className="text-[10px] bg-red-500/10 border border-red-500/20 p-2 rounded overflow-hidden"
-                                            >
-                                                <p className="text-red-400 font-mono break-all">{status.msg}</p>
-                                                <p className="text-gray-400 mt-1 italic font-sans italic">Hint: {(status as any).hint || "Check Administrator permissions."}</p>
-                                            </motion.div>
-                                        )}
-
-                                        {status?.id === item.id && !status.error && (
-                                            <div className="space-y-2">
-                                                <motion.p
-                                                    initial={{ opacity: 0 }}
-                                                    animate={{ opacity: 1 }}
-                                                    className="text-[11px] text-green-400/80 font-medium"
-                                                >
-                                                    {status.msg}
-                                                </motion.p>
-
-                                                {status.output && (
-                                                    <motion.details
-                                                        initial={{ opacity: 0 }}
-                                                        animate={{ opacity: 1 }}
-                                                        className="text-[10px] text-gray-400 mt-1 cursor-pointer"
-                                                    >
-                                                        <summary className="hover:text-white transition-colors">View Output Log</summary>
-                                                        <div className="mt-2 p-2 bg-black/50 rounded border border-white/5 font-mono whitespace-pre-wrap max-h-32 overflow-y-auto custom-scrollbar">
-                                                            {status.output}
-                                                        </div>
-                                                    </motion.details>
-                                                )}
-                                            </div>
-                                        )}
-                                    </Card>
-                                ))}
-                            </div>
                         </div>
                     ) : (
                         content[activeTab as keyof typeof content].map((item, idx) => (

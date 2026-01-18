@@ -1,6 +1,7 @@
 {
-  "name": "optimize",
-  "version": "0.1.0",
+  "name": "pc-gaming-optimizer",
+  "version": "1.3.0",
+  "description": "PC Gaming Optimizer - One-click optimization for gaming performance",
   "private": true,
   "main": "electron/main.js",
   "scripts": {

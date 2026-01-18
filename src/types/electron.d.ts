@@ -7,6 +7,15 @@ interface ElectronAPI {
         hint?: string;
         output?: string;
     }>;
+    // State Management
+    getAppliedOptimizations: () => Promise<{
+        appliedIds: string[];
+        history: Array<{ action: string; type: string; timestamp: string }>;
+    }>;
+    getOptimizationHistory: () => Promise<Array<{ action: string; type: string; timestamp: string }>>;
+    clearAppliedState: () => Promise<{ success: boolean; error?: string }>;
+    getBackups: () => Promise<Record<string, { applied: boolean; command: string; revertCommand: string | null; timestamp: string }>>;
+    // System Information
     getSystemInfo: () => Promise<{
         cpu: { manufacturer: string; brand: string; cores: number; speed: number; load: number };
         mem: { total: number; used: number; free: number; percent: number };
@@ -25,6 +34,8 @@ interface ElectronAPI {
     }>;
     testMtu: (size: number) => Promise<{ size: number; success: boolean }>;
     isElectron: () => Promise<boolean>;
+    checkAdmin: () => Promise<{ isAdmin: boolean; error?: string }>;
+    getAppVersion: () => Promise<string>;
 }
 
 declare global {
